@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">AXEmojiView 演示</string>
+    <string name="main_title">AXEmojiView 演示</string>
+    <string name="main_subtitle">中文主页，快速切换表情、贴纸、弹窗和深色主题。</string>
+    <string name="main_option_emoji_view">启用 Emoji 面板</string>
+    <string name="main_option_single_emoji">单表情模式</string>
+    <string name="main_option_sticker_view">启用贴纸面板</string>
+    <string name="main_option_custom_view">自定义面板（加载中）</string>
+    <string name="main_option_footer">显示底部栏</string>
+    <string name="main_option_custom_footer">自定义底部栏</string>
+    <string name="main_option_white_category">浅色分类栏</string>
+    <string name="main_option_popup">以弹窗方式打开</string>
+    <string name="main_option_dark_theme">深色主题</string>
+    <string name="main_start_button">打开表情演示</string>
+</resources>

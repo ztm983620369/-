@@ -1,0 +1,10 @@
+plugins {
+    id 'com.android.library'
+    id 'maven-publish'
+    id 'signing'
+}
+
+ext.libraryNamespace = 'com.aghajari.emojiview.facebookprovider'
+ext.publishedArtifactId = 'AXEmojiView-FacebookProvider'
+
+apply from: rootProject.file('gradle/provider-module.gradle')

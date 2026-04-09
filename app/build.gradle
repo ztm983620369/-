@@ -1,0 +1,59 @@
+plugins {
+    id 'com.android.application'
+}
+
+def androidConfig = rootProject.ext.androidConfig
+def versions = rootProject.ext.versions
+
+android {
+    namespace 'com.aghajari.sample.emojiview'
+    compileSdk androidConfig.compileSdk
+
+    defaultConfig {
+        applicationId 'com.aghajari.sample.emojiview'
+        minSdk 21
+        targetSdk androidConfig.targetSdk
+        versionCode 1
+        versionName '1.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility rootProject.ext.javaCompatibility
+        targetCompatibility rootProject.ext.javaCompatibility
+    }
+}
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+
+    implementation "androidx.appcompat:appcompat:${versions.appcompat}"
+    implementation "androidx.constraintlayout:constraintlayout:${versions.constraintlayout}"
+    implementation "androidx.core:core:${versions.core}"
+    implementation "androidx.recyclerview:recyclerview:${versions.recyclerview}"
+    implementation "com.github.bumptech.glide:glide:${versions.glide}"
+
+    testImplementation "junit:junit:${versions.junit4}"
+    androidTestImplementation "androidx.test.ext:junit:${versions.androidxTestExtJunit}"
+    androidTestImplementation "androidx.test.espresso:espresso-core:${versions.espresso}"
+
+    implementation project(':AXEmojiView')
+    implementation project(':AXEmojiView-Microsoft3DProvider')
+    /*
+    implementation project(':AXEmojiView-GoogleProvider')
+    implementation project(':AXEmojiView-iOSProvider')
+    implementation project(':AXEmojiView-AppleProvider')
+    implementation project(':AXEmojiView-FacebookProvider')
+    implementation project(':AXEmojiView-WhatsAppProvider')
+    implementation project(':AXEmojiView-EmojidexProvider')
+    implementation project(':AXEmojiView-TwitterProvider')
+    implementation project(':AXEmojiView-SamsungProvider')
+    */
+}

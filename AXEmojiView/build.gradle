@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.library'
+    id 'maven-publish'
+    id 'signing'
+}
+
+def androidConfig = rootProject.ext.androidConfig
+def versions = rootProject.ext.versions
+
+ext.publishedArtifactId = rootProject.ext.deployInfo.getProperty('id')
+
+android {
+    namespace 'com.aghajari.emojiview'
+    compileSdk androidConfig.compileSdk
+
+    defaultConfig {
+        minSdk androidConfig.minSdk
+        targetSdk androidConfig.targetSdk
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility rootProject.ext.javaCompatibility
+        targetCompatibility rootProject.ext.javaCompatibility
+    }
+
+    publishing {
+        singleVariant('release') {
+            withSourcesJar()
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+
+    implementation "androidx.annotation:annotation:${versions.annotation}"
+    implementation "androidx.appcompat:appcompat:${versions.appcompat}"
+    implementation "androidx.cardview:cardview:${versions.cardview}"
+    implementation "androidx.core:core:${versions.core}"
+    implementation "androidx.recyclerview:recyclerview:${versions.recyclerview}"
+
+    testImplementation "junit:junit:${versions.junit4}"
+    androidTestImplementation "androidx.test.ext:junit:${versions.androidxTestExtJunit}"
+    androidTestImplementation "androidx.test.espresso:espresso-core:${versions.espresso}"
+}
+
+apply from: rootProject.file('gradle/android-library-publish.gradle')
