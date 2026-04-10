@@ -1,15 +1,11 @@
 package com.aghajari.sample.emojiview.activity;
 
-import android.graphics.Color;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.widget.FrameLayout;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.AppCompatImageView;
-import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.aghajari.emojiview.AXEmojiManager;
 import com.aghajari.emojiview.AXEmojiUtils;
@@ -21,34 +17,31 @@ import com.aghajari.emojiview.view.AXEmojiPopupLayout;
 import com.aghajari.emojiview.view.AXEmojiTextView;
 import com.aghajari.sample.emojiview.R;
 import com.aghajari.sample.emojiview.UI;
+import com.aghajari.sample.emojiview.customs.DualEmojiPagerLayout;
 
 public class EmojiPopupViewActivity extends AppCompatActivity {
     AXEmojiPopupLayout layout;
+    DualEmojiPagerLayout dualLayout;
 
     FrameLayout edtParent;
     AXEmojiEditText edt;
     AppCompatImageView emojiImg;
+    AppCompatImageView plusImg;
     AXEmojiTextView textView;
-
-    private boolean isShowing = false;
-    // Keep this flag and the paired onKeyboardClosed() cleanup together.
-    // When the user leaves emoji mode by reopening the IME, the popup must be
-    // cleared only after the keyboard transition finishes. Moving that cleanup
-    // earlier causes the input bar / keyboard to jump.
-    private boolean resetToInitialStateOnKeyboardClose = false;
+    private boolean panelShowing = false;
+    private boolean pendingCloseAfterKeyboardOpen = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        if (getIntent().hasExtra("load")) {
+        if (getClass() == EmojiPopupViewActivity.class && getIntent().hasExtra("load")) {
             setContentView(R.layout.emoji_activity_layout_view);
-            init(Color.BLACK);
+            init();
         }
     }
 
-    protected void init(final int color){
-
+    protected void init(){
         getSupportActionBar().setTitle(AXEmojiUtils.replaceWithEmojis(this,
                 "AXEmojiView "+AXEmojiUtils.getEmojiUnicode(0x1f60d),20));
 
@@ -58,38 +51,30 @@ public class EmojiPopupViewActivity extends AppCompatActivity {
         edtParent = findViewById(R.id.edt_parent);
         edt = findViewById(R.id.edt);
         emojiImg = findViewById(R.id.imageView);
+        plusImg = findViewById(R.id.plusView);
         textView = findViewById(R.id.textview);
 
         AXEmojiPager emojiPager = UI.loadView(this,edt);
+        AXEmojiPager plusPager = UI.loadView(this,edt);
+        dualLayout = new DualEmojiPagerLayout(this, emojiPager, plusPager);
+        dualLayout.setEditText(edt);
 
         // create emoji popup
-        layout.initPopupView(emojiPager);
-
-        // SearchView
-        if (AXEmojiManager.isAXEmojiView(emojiPager.getPage(0))) {
-            layout.setSearchView(new AXEmojiSearchView(this, emojiPager.getPage(0)));
-            emojiPager.setOnFooterItemClicked((view, leftIcon) -> {
-                if (leftIcon) layout.showSearchView();
-            });
-        }
+        layout.initPopupView(dualLayout);
+        bindSearch(emojiPager, DualEmojiPagerLayout.Panel.LEFT);
+        bindSearch(plusPager, DualEmojiPagerLayout.Panel.RIGHT);
 
         layout.hideAndOpenKeyboard();
         edt.setOnClickListener(view -> {
-            if (layout.isShowing()) {
-                resetToInitialStateOnKeyboardClose = true;
+            if (isPopupVisible()) {
+                panelShowing = false;
+                pendingCloseAfterKeyboardOpen = true;
+                layout.openKeyboard();
             }
-            layout.openKeyboard();
         });
 
-        emojiImg.setOnClickListener(view -> {
-            if (isShowing){
-                resetToInitialStateOnKeyboardClose = true;
-                layout.openKeyboard();
-            }else{
-                resetToInitialStateOnKeyboardClose = false;
-                layout.show();
-            }
-        });
+        emojiImg.setOnClickListener(view -> onPanelButtonClicked(DualEmojiPagerLayout.Panel.LEFT));
+        plusImg.setOnClickListener(view -> onPanelButtonClicked(DualEmojiPagerLayout.Panel.RIGHT));
 
         findViewById(R.id.send_emoji).setOnClickListener(view -> {
             if (!TextUtils.isEmpty(edt.getText())){
@@ -101,57 +86,86 @@ public class EmojiPopupViewActivity extends AppCompatActivity {
         layout.setPopupListener(new SimplePopupAdapter() {
             @Override
             public void onShow() {
-                updateButton(true);
+                panelShowing = true;
+                pendingCloseAfterKeyboardOpen = false;
             }
 
             @Override
             public void onDismiss() {
-                resetToInitialStateOnKeyboardClose = false;
-                updateButton(false);
+                if (!layout.isKeyboardOpen()) {
+                    panelShowing = false;
+                }
+                pendingCloseAfterKeyboardOpen = false;
             }
 
             @Override
             public void onKeyboardOpened(int height) {
-                // Do not hide the popup here. Doing so during the IME-open phase
-                // causes the input area to jump because both transitions run at once.
-                updateButton(false);
+                pendingCloseAfterKeyboardOpen = false;
             }
 
             @Override
             public void onKeyboardClosed() {
-                // Do not move this reset to onKeyboardOpened(). The popup can stay
-                // visually hidden behind the IME while the keyboard is open; the
-                // correct time to force it back to the initial state is when the IME
-                // has fully closed.
-                if (resetToInitialStateOnKeyboardClose) {
-                    resetToInitialStateOnKeyboardClose = false;
-                    if (layout.isShowing()) {
-                        layout.hidePopupView();
-                    }
-                    updateButton(false);
-                    return;
+                if (!panelShowing && layout.isShowing()) {
+                    layout.hidePopupView();
                 }
-                updateButton(layout.isShowing());
-            }
-
-            private void updateButton(boolean emoji){
-                if (isShowing==emoji) return;
-                isShowing = emoji;
-                Drawable dr;
-                if (emoji){
-                    dr = AppCompatResources.getDrawable(EmojiPopupViewActivity.this, R.drawable.ic_msg_panel_kb);
-                }else {
-                    dr = AppCompatResources.getDrawable(EmojiPopupViewActivity.this, R.drawable.ic_msg_panel_smiles);
-                }
-                DrawableCompat.setTint(DrawableCompat.wrap(dr), color);
-                emojiImg.setImageDrawable(dr);
             }
         });
     }
 
     @Override
     public void onBackPressed() {
-        if (!layout.onBackPressed())
-            super.onBackPressed();
+        if (layout.isShowingSearchView()) {
+            layout.hideSearchView();
+            return;
+        }
+        if (panelShowing) {
+            panelShowing = false;
+            pendingCloseAfterKeyboardOpen = true;
+            layout.openKeyboard();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private void onPanelButtonClicked(DualEmojiPagerLayout.Panel panel) {
+        if (layout.isShowingSearchView()) {
+            layout.hideSearchView();
+            dualLayout.showPanel(panel);
+            panelShowing = true;
+            pendingCloseAfterKeyboardOpen = false;
+            return;
+        }
+
+        if (panelShowing) {
+            if (dualLayout.getActivePanel() == panel) {
+                panelShowing = false;
+                pendingCloseAfterKeyboardOpen = true;
+                layout.openKeyboard();
+            } else {
+                dualLayout.showPanel(panel);
+            }
+        } else {
+            dualLayout.showPanel(panel);
+            panelShowing = true;
+            pendingCloseAfterKeyboardOpen = false;
+            layout.show();
+        }
+    }
+
+    private void bindSearch(AXEmojiPager pager, DualEmojiPagerLayout.Panel panel) {
+        if (AXEmojiManager.isAXEmojiView(pager.getPage(0))) {
+            pager.setOnFooterItemClicked((view, leftIcon) -> {
+                if (!leftIcon) {
+                    return;
+                }
+                dualLayout.showPanel(panel);
+                layout.setSearchView(new AXEmojiSearchView(this, pager.getPage(0)));
+                layout.showSearchView();
+            });
+        }
+    }
+
+    private boolean isPopupVisible() {
+        return panelShowing || layout.isShowingSearchView();
     }
 }

@@ -10,7 +10,7 @@ public class DarkActivity extends EmojiPopupViewActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.emoji_activity_layout_view_dark);
-        init(0xFF677382);
+        init();
     }
 
 }
